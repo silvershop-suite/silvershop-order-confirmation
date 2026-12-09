@@ -35,6 +35,9 @@
         "squizlabs/php_codesniffer": "^3.0"
     },
     "suggest": {
+        "silvershop-suite/delivery-scheduling": "Shows the chosen delivery or pick-up time on the confirmation.",
+        "silvershop-suite/gift-wrap": "Shows the gift wrapping and message on the confirmation.",
+        "silvershop-suite/personalisation": "Shows each line's personalisation (e.g. an engraving) on the confirmation.",
         "silvershop-suite/invoicing": "Adds an invoice-PDF link to the confirmation once the order is paid.",
         "silvershop-suite/order-admin": "Modern CMS order-management screen for the orders customers land on.",
         "silvershop-suite/storefront": "Ships the styled confirmation + failed-payment templates the module lights up (the module itself only ships functional fallbacks)."

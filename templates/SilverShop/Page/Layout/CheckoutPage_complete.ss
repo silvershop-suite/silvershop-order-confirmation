@@ -72,13 +72,20 @@
 
     <section class="order-confirmation__summary">
         <h2><%t SilverShop\OrderConfirmation.YourOrder 'Your order' %></h2>
-        <% with $Order %><% include SilverShop\Model\Order_Content %><% end_with %>
+        <% with $Order %>
+            <% include SilverShop\Model\Order_Content %>
+            <% include SilverShop\OrderConfirmation\Includes\PersonalisedLines %>
+        <% end_with %>
     </section>
 
     <% if $IsSuccess || $IsPending %>
         <section class="order-confirmation__delivery">
             <h2><%t SilverShop\OrderConfirmation.Delivery 'Delivery' %></h2>
-            <% with $Order %><% include SilverShop\Model\Order_Address %><% end_with %>
+            <% with $Order %>
+                <% include SilverShop\OrderConfirmation\Includes\DeliveryWindow %>
+                <% include SilverShop\Model\Order_Address %>
+                <% include SilverShop\OrderConfirmation\Includes\GiftOptions %>
+            <% end_with %>
         </section>
     <% end_if %>
 

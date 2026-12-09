@@ -27,7 +27,10 @@
 
     <section class="payment-failed__summary">
         <h2><%t SilverShop\OrderConfirmation.YourOrder 'Your order' %></h2>
-        <% with $Order %><% include SilverShop\Model\Order_Content %><% end_with %>
+        <% with $Order %>
+            <% include SilverShop\Model\Order_Content %>
+            <% include SilverShop\OrderConfirmation\Includes\PersonalisedLines %>
+        <% end_with %>
     </section>
 
     <% if not $IsAlreadyPaid %>

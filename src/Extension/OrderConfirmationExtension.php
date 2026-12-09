@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace SilverShop\OrderConfirmation\Extension;
 
 use SilverShop\Model\Order;
+use SilverShop\Model\OrderItem;
 use SilverShop\Page\CheckoutPage;
 use SilverStripe\Core\Extension;
+use SilverStripe\Core\Injector\Injector;
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\View\TemplateEngine;
 
 /**
  * Adds the unified post-payment confirmation behaviour to {@link Order}:
@@ -15,7 +19,9 @@ use SilverStripe\Core\Extension;
  *    `updateLink` hook, so Omnipay's success return URL is the same page for everyone;
  *  - adds an opaque {@link $db GuestToken} so the confirmation (and the receipt email) works without a session
  *    and across devices;
- *  - resolves the status-aware confirmation state (success / pending / failed) from existing order primitives.
+ *  - resolves the status-aware confirmation state (success / pending / failed) from existing order primitives;
+ *  - exposes what the customer chose in the checkout when the module that stores it is installed (delivery window,
+ *    gift options, personalised lines), so the confirmation templates show it without a hard dependency.
  *
  * @extends Extension<Order>
  */
@@ -28,6 +34,12 @@ class OrderConfirmationExtension extends Extension
     public const STATE_FAILED = 'failed';
 
     public const STATE_CANCELLED = 'cancelled';
+
+    /** The gift block include of silvershop-suite/gift-wrap (wrapping, To / From, message). */
+    public const GIFT_DETAILS_INCLUDE = 'SilverShop\\GiftWrap\\Includes\\GiftDetails';
+
+    /** The per-line summary include of silvershop-suite/personalisation (e.g. an engraving). */
+    public const PERSONALISATION_INCLUDE = 'SilverShop\\Personalisation\\Includes\\PersonalisationLineSummary';
 
     private static array $db = [
         'GuestToken' => 'Varchar(32)',
@@ -190,6 +202,84 @@ class OrderConfirmationExtension extends Extension
     public function StatusLink(): string
     {
         return $this->buildActionLink('status');
+    }
+
+    /**
+     * The delivery (or pick-up) moment the customer chose in the checkout, from silvershop-suite/delivery-scheduling:
+     * the localised date and time window, or "As soon as possible". Empty without that module or a chosen window.
+     */
+    public function ConfirmationDeliveryWindow(): string
+    {
+        $order = $this->getOwner();
+        if (!$order->hasMethod('SelectedWindowSummary')) {
+            return '';
+        }
+
+        return trim((string) $order->SelectedWindowSummary());
+    }
+
+    /**
+     * Whether the order is collected in store (silvershop-suite/click-and-collect), so the chosen window reads as a
+     * pick-up time rather than a delivery time.
+     */
+    public function ConfirmationIsPickup(): bool
+    {
+        $order = $this->getOwner();
+
+        return $order->hasMethod('IsPickup') && (bool) $order->IsPickup();
+    }
+
+    /**
+     * Whether to show the gift options (silvershop-suite/gift-wrap): the order is a gift with a wrap, a message or
+     * names, and that module's GiftDetails include is there to render them.
+     */
+    public function ConfirmationHasGift(): bool
+    {
+        $order = $this->getOwner();
+
+        return $order->hasMethod('HasGiftDetails')
+            && (bool) $order->HasGiftDetails()
+            && $this->includeExists(self::GIFT_DETAILS_INCLUDE);
+    }
+
+    /**
+     * The order lines the customer personalised (silvershop-suite/personalisation), e.g. with an engraving, in
+     * order. Empty without that module (or its line summary include) or a personalised line.
+     *
+     * @return ArrayList<OrderItem>
+     */
+    public function ConfirmationPersonalisedLines(): ArrayList
+    {
+        $lines = ArrayList::create();
+        if (!$this->includeExists(self::PERSONALISATION_INCLUDE)) {
+            return $lines;
+        }
+
+        foreach ($this->getOwner()->Items() as $item) {
+            if (!$item->hasMethod('PersonalisationSummary')) {
+                continue;
+            }
+            if ($item->hasMethod('getIsPersonalised') && !$item->getIsPersonalised()) {
+                continue;
+            }
+            if (count($item->PersonalisationSummary()) > 0) {
+                $lines->push($item);
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Whether an include template can be found, looked up the way `<% include %>` does. Including a template
+     * that is missing throws, so the blocks of the optional modules check this first: the confirmation page must
+     * render whether or not those modules (or a theme copy of their include) are installed.
+     */
+    protected function includeExists(string $template): bool
+    {
+        $engine = Injector::inst()->create(TemplateEngine::class);
+
+        return $engine->hasTemplate([['type' => 'Includes', $template], $template]);
     }
 
     protected function buildActionLink(string $action): string

@@ -73,9 +73,36 @@ The module ships **functional, unstyled** default templates so it renders correc
 - `templates/SilverShop/Page/Layout/CheckoutPage_failed.ss`
 - `templates/SilverShop/OrderConfirmation/Includes/WhatsNext.ss`
 - `templates/SilverShop/OrderConfirmation/Includes/CreateAccountOffer.ss`
+- `templates/SilverShop/OrderConfirmation/Includes/DeliveryWindow.ss`
+- `templates/SilverShop/OrderConfirmation/Includes/GiftOptions.ss`
+- `templates/SilverShop/OrderConfirmation/Includes/PersonalisedLines.ss`
 
 A theme overrides any of these by shipping the same path. The `silvershop-suite/storefront` theme supplies the
 designed, branded versions (status hero, progress stepper, `badge--status-pending`, the account-creation offer).
+
+### What the customer chose in the checkout
+
+The confirmation shows the choices other suite modules store on the order, each only when that module is
+installed (no dependency; without it the block renders nothing):
+
+| Shown | From | Where | Order method |
+|---|---|---|---|
+| Chosen delivery or pick-up time (date and time window, or "as soon as possible") | `silvershop-suite/delivery-scheduling` (pick-up wording with `silvershop-suite/click-and-collect`) | Delivery section, success and pending | `ConfirmationDeliveryWindow()`, `ConfirmationIsPickup()` |
+| Gift wrapping, To / From and the gift message, through that module's `GiftDetails` include | `silvershop-suite/gift-wrap` | Delivery section, success and pending | `ConfirmationHasGift()` |
+| Personalisation per line (e.g. an engraving), through that module's `PersonalisationLineSummary` include | `silvershop-suite/personalisation` | Under the order lines, on every state and on the failed page | `ConfirmationPersonalisedLines()` |
+
+The three includes take the order as scope, so a theme's own confirmation or account order view can use them too:
+
+```ss
+<% with $Order %>
+    <% include SilverShop\OrderConfirmation\Includes\DeliveryWindow %>
+    <% include SilverShop\OrderConfirmation\Includes\GiftOptions %>
+    <% include SilverShop\OrderConfirmation\Includes\PersonalisedLines %>
+<% end_with %>
+```
+
+The gift and personalisation blocks also check that the other module's include template can be found, because
+including a missing template throws and would break the page.
 
 ## How it hooks in (no core fork)
 

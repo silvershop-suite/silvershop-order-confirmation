@@ -7,6 +7,7 @@ After:
 SilverShop\Model\Order:
   extensions:
     - SilverShop\OrderConfirmation\Extension\OrderConfirmationExtension
+    - SilverShop\OrderConfirmation\Extension\OrderEmailExtension
   # Place the order BEFORE the payment is attempted, so a Reference and a GuestToken are assigned at payment
   # *initiation* (in onBeforeWrite as the order leaves Cart) — the failure page and support then always have a
   # reference, even for a declined/cancelled/abandoned attempt. This is also the correct model for asynchronous
@@ -17,6 +18,25 @@ SilverShop\Model\Order:
 SilverShop\Page\CheckoutPageController:
   extensions:
     - SilverShop\OrderConfirmation\Extension\ConfirmationControllerExtension
+---
+Name: silvershop-order-confirmation-emails
+After:
+  - '#silvershop'
+  - '#requestprocessors'
+---
+# One confirmation email per order, when the order is certain: ConfirmationEmails.enabled, off by default (see the README).
+SilverStripe\Omnipay\Model\Payment:
+  extensions:
+    - SilverShop\OrderConfirmation\Extension\PaymentEmailExtension
+SilverStripe\Forms\GridField\GridFieldDetailForm_ItemRequest:
+  extensions:
+    - SilverShop\OrderConfirmation\Extension\OrderEmailFormExtension
+# Emails are sent when the request is done and everything is saved.
+SilverStripe\Core\Injector\Injector:
+  SilverStripe\Control\Director:
+    properties:
+      Middlewares:
+        SilverShopOrderConfirmationEmails: '%$SilverShop\OrderConfirmation\Email\ConfirmationQueue'
 ---
 Name: silvershop-order-confirmation-session
 Except:

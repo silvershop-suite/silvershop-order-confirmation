@@ -53,6 +53,14 @@ en:
     StepEmailTitle: 'Confirmation e-mail'
     StepPackedTitle: 'Made & packed'
     StepShippedTitle: 'On its way'
+    ThankYouSending: 'Your order is confirmed. We are e-mailing the confirmation to {email}.'
+    ThankYouNoEmail: 'Your order is confirmed. Keep the order reference in case you have a question.'
+    PendingNoEmail: 'Your order is placed and we are waiting for your bank to confirm the payment. There is nothing you need to do — it is safe to close this page.'
+    PendingTimeoutNoEmail: 'This is taking longer than expected. You can safely close this page.'
+    PaymentReceivedTitle: 'We have received your payment'
+    PaymentReceivedText: 'Thank you. The order is paid.'
+    PaymentReceivedAmount: 'Paid'
+    PaymentReceivedLink: 'View the order'
   SilverShop\OrderConfirmation\Extension\ConfirmationControllerExtension:
     TitleSuccess: 'Thank you for your order'
     TitlePending: "We're confirming your payment"
@@ -62,3 +70,23 @@ en:
     TitleFailed: 'Your payment did not go through'
   SilverShop\OrderConfirmation\Extension\OrderConfirmationExtension:
     db_GuestToken: 'Guest access token'
+  SilverShop\OrderConfirmation\Email\PaymentReceivedEmail:
+    Subject: 'Payment received for order #{OrderNo}'
+  SilverShop\OrderConfirmation\Extension\OrderEmailExtension:
+    Title: 'Confirmation email'
+    Sent: 'Sent on {date}'
+    Sending: 'Being sent'
+    Failed: 'Not sent: something went wrong. The details are in the log.'
+    NotSent: 'Not sent: the order is not paid or arranged yet'
+    PaymentSent: '"Payment received" sent on {date}'
+    PaymentNotSent: '"Payment received" not sent'
+    db_ConfirmationSent: 'Confirmation sent on'
+    db_ConfirmationClaimed: 'Confirmation started on'
+    db_ConfirmationFailed: 'Confirmation failed'
+    db_ConfirmationOpen: 'Confirmed as still to pay'
+  SilverShop\OrderConfirmation\Extension\OrderEmailFormExtension:
+    Send: 'Send confirmation'
+    SendAgain: 'Send confirmation again'
+    SendPaymentReceived: 'Send "payment received"'
+    IsSent: 'Sent to {email}'
+    IsNotSent: 'The email could not be sent. The details are in the log.'

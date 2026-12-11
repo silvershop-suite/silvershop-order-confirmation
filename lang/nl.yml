@@ -53,6 +53,14 @@ nl:
     StepEmailTitle: 'Bevestigingsmail'
     StepPackedTitle: 'Gemaakt & ingepakt'
     StepShippedTitle: 'Onderweg'
+    ThankYouSending: 'De bestelling is bevestigd. We sturen de bevestiging naar {email}.'
+    ThankYouNoEmail: 'De bestelling is bevestigd. Bewaar het bestelkenmerk voor als er een vraag is.'
+    PendingNoEmail: 'De bestelling is geplaatst en we wachten tot de bank de betaling bevestigt. Er hoeft niets meer te gebeuren, dus deze pagina kan dicht.'
+    PendingTimeoutNoEmail: 'Dit duurt langer dan verwacht. Deze pagina kan gerust dicht.'
+    PaymentReceivedTitle: 'De betaling is ontvangen'
+    PaymentReceivedText: 'Bedankt. De bestelling is betaald.'
+    PaymentReceivedAmount: 'Betaald'
+    PaymentReceivedLink: 'Bekijk de bestelling'
   SilverShop\OrderConfirmation\Extension\ConfirmationControllerExtension:
     TitleSuccess: 'Bedankt voor je bestelling'
     TitlePending: 'We bevestigen je betaling'
@@ -62,3 +70,23 @@ nl:
     TitleFailed: 'Je betaling is niet gelukt'
   SilverShop\OrderConfirmation\Extension\OrderConfirmationExtension:
     db_GuestToken: 'Gasttoegangstoken'
+  SilverShop\OrderConfirmation\Email\PaymentReceivedEmail:
+    Subject: 'Betaling ontvangen voor bestelling #{OrderNo}'
+  SilverShop\OrderConfirmation\Extension\OrderEmailExtension:
+    Title: 'Bevestigingsmail'
+    Sent: 'Verstuurd op {date}'
+    Sending: 'Wordt verstuurd'
+    Failed: 'Niet verstuurd: er ging iets mis. De details staan in het logboek.'
+    NotSent: 'Niet verstuurd: de bestelling is nog niet betaald of geregeld'
+    PaymentSent: '"Betaling ontvangen" verstuurd op {date}'
+    PaymentNotSent: '"Betaling ontvangen" niet verstuurd'
+    db_ConfirmationSent: 'Bevestiging verstuurd op'
+    db_ConfirmationClaimed: 'Bevestiging gestart op'
+    db_ConfirmationFailed: 'Bevestiging mislukt'
+    db_ConfirmationOpen: 'Bevestigd als nog te betalen'
+  SilverShop\OrderConfirmation\Extension\OrderEmailFormExtension:
+    Send: 'Bevestiging versturen'
+    SendAgain: 'Bevestiging opnieuw versturen'
+    SendPaymentReceived: '"Betaling ontvangen" versturen'
+    IsSent: 'Verstuurd naar {email}'
+    IsNotSent: 'De e-mail kon niet worden verstuurd. De details staan in het logboek.'

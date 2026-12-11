@@ -46,6 +46,21 @@ fr:
     AccountBenefit2: 'Commande plus rapide la prochaine fois'
     AccountBenefit3: 'Gérez vos adresses enregistrées'
     CreateAccountCta: 'Créer un compte'
+    ThankYouSending: 'Votre commande est confirmée. Nous envoyons la confirmation à {email}.'
+    ThankYouNoEmail: 'Votre commande est confirmée. Conservez la référence de la commande en cas de question.'
+    PendingNoEmail: 'Votre commande est passée et nous attendons que votre banque confirme le paiement. Vous n''avez rien à faire et pouvez fermer cette page.'
+    PendingTimeoutNoEmail: 'Cela prend plus de temps que prévu. Vous pouvez fermer cette page en toute sécurité.'
+    PaymentReceivedTitle: 'Nous avons reçu votre paiement'
+    PaymentReceivedText: 'Merci. La commande est payée.'
+    PaymentReceivedAmount: 'Payé'
+    PaymentReceivedLink: 'Voir la commande'
+    ViewInAccount: 'Voir dans votre compte'
+    DeliveryNote: 'Nous enverrons votre commande à l''adresse ci-dessous.'
+    NeedHelpHeading: 'Besoin d''aide ?'
+    StepConfirmTitle: 'Confirmation du paiement'
+    StepEmailTitle: 'E-mail de confirmation'
+    StepPackedTitle: 'Préparée et emballée'
+    StepShippedTitle: 'En route'
   SilverShop\OrderConfirmation\Extension\ConfirmationControllerExtension:
     TitleSuccess: 'Merci pour votre commande'
     TitlePending: 'Nous confirmons votre paiement'
@@ -55,3 +70,23 @@ fr:
     TitleFailed: "Votre paiement n'a pas abouti"
   SilverShop\OrderConfirmation\Extension\OrderConfirmationExtension:
     db_GuestToken: "Jeton d'accès invité"
+  SilverShop\OrderConfirmation\Email\PaymentReceivedEmail:
+    Subject: 'Paiement reçu pour la commande n° {OrderNo}'
+  SilverShop\OrderConfirmation\Extension\OrderEmailExtension:
+    Title: 'E-mail de confirmation'
+    Sent: 'Envoyé le {date}'
+    Sending: 'En cours d''envoi'
+    Failed: 'Non envoyé : une erreur s''est produite. Les détails sont dans le journal.'
+    NotSent: 'Non envoyé : la commande n''est pas encore payée ou réglée'
+    PaymentSent: '"Paiement reçu" envoyé le {date}'
+    PaymentNotSent: '"Paiement reçu" non envoyé'
+    db_ConfirmationSent: 'Confirmation envoyée le'
+    db_ConfirmationClaimed: 'Envoi de la confirmation commencé le'
+    db_ConfirmationFailed: 'Échec de la confirmation'
+    db_ConfirmationOpen: 'Confirmée comme restant à payer'
+  SilverShop\OrderConfirmation\Extension\OrderEmailFormExtension:
+    Send: 'Envoyer la confirmation'
+    SendAgain: 'Renvoyer la confirmation'
+    SendPaymentReceived: 'Envoyer "paiement reçu"'
+    IsSent: 'Envoyé à {email}'
+    IsNotSent: 'L''e-mail n''a pas pu être envoyé. Les détails sont dans le journal.'

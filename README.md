@@ -37,6 +37,9 @@ module fixes all of that.
    off-site gateway *cancel on return* lands on the unified complete page's failed/cancelled variant, which links
    on to this failed/retry page.
 
+5. **One confirmation email, when the order is certain.** Optional, off by default: see
+   [The confirmation email](#the-confirmation-email).
+
 **Deferred in v1:** the guest *account-creation offer* (a prefilled register-from-order form) is left as a hidden
 template slot with a hand-off `TODO`, because that registration flow will be owned by the planned
 `silvershop-suite/auth` module. Guests still reach their order via the GuestToken link — only the up-sell is deferred.
@@ -49,7 +52,7 @@ composer require silvershop-suite/order-confirmation
 
 Then run `dev/build?flush=all`.
 
-Requires `silvershop/core ^6` (CMS 6, PHP 8.3 / 8.4). Optional: `silvershop-suite/invoicing` (adds an invoice-PDF link
+Requires `silvershop/core ^6.2` (CMS 6, PHP 8.3 / 8.4). Optional: `silvershop-suite/invoicing` (adds an invoice-PDF link
 to the paid confirmation), `silvershop-suite/storefront` (ships the styled templates).
 
 ## The one mandatory config (shipped for you)
@@ -65,6 +68,90 @@ SilverStripe\Control\Session:
 
 (Applied except under the `test` environment, so functional tests keep their own session defaults.)
 
+## The confirmation email
+
+Core can send a confirmation when an order is placed and a receipt when it is paid. This module places the order *before*
+the payment, so core's confirmation also goes to a customer who stops at the bank, and a customer who pays gets two emails.
+Turn this on to send one confirmation per order, when the order is certain:
+
+```yaml
+SilverShop\OrderConfirmation\Email\ConfirmationEmails:
+  enabled: true
+```
+
+| Payment | The customer gets |
+|---|---|
+| Paid online | One email, when the payment has come in: by the customer's return or the provider's message, whichever is first |
+| Pending | Nothing yet. The thank-you page says that an email follows |
+| Stopped, failed or cancelled | Nothing. One email when the customer pays after all |
+| Reserved (pay later) | One email, when the amount is reserved. Nothing when the shop charges it |
+| Bank transfer, on account, pay at pick-up (omnipay's manual methods) | One email when ordered, with what is still to pay. A short "payment received" when the shop collects the payment or marks the order as paid |
+| Nothing to pay | One email when ordered |
+
+**Core's settings.** You don't have to change them:
+
+| Setting | With `enabled: true` |
+|---|---|
+| `SilverShop\Checkout\OrderProcessor.send_confirmation`, `SilverShop\Model\Order.send_receipt` | Do nothing, whatever they are set to |
+| `SilverShop\Checkout\OrderProcessor.send_admin_notification` | The shop's own email about a new order is sent together with the confirmation, so not for an order that isn't paid or arranged |
+| `SilverShop\Checkout\OrderEmailNotifier.bcc_confirmation_to_admin`, `bcc_receipt_to_admin` | Either one gives the shop a copy of the confirmation. The second also of "payment received" |
+
+With `enabled: false` nothing changes: core sends what you have set.
+
+Emails that other modules send about a status stay on. Leave "Paid" out of core's `Order.log_status`, and keep the customer's
+email for "Paid" off in `silvershop-suite/order-notifications`, or the customer hears the same thing twice.
+
+**The emails.** Core's templates and subjects: `Order_ReceiptEmail` for an order that is paid, `Order_ConfirmationEmail` for the
+others. The short one is `SilverShop/OrderConfirmation/Email/PaymentReceivedEmail`; turn it off with `payment_received: false`.
+All are in the language of the order and with the website's templates, also when the payment provider or somebody in the CMS
+is the cause.
+
+**Never two.** The order keeps when the confirmation was sent (`ConfirmationSent`). A process claims it in the database before
+it sends, so a message and a return that arrive together give one email.
+
+**When the mail server doesn't work,** the order and the payment are not affected: emails are sent at the end of the request,
+when everything is saved. The problem is logged and shown at the order in the CMS, where a button sends the email again.
+Nothing is retried by itself, except that a customer who missed the confirmation of a bank transfer gets it when the money
+arrives.
+
+**In your own code.** An order without a payment, placed by your own code, is confirmed when it is paid. To decide yourself when an
+order is certain, add an extension to `ConfirmationEmails` with `updateIsCertain(bool &$isCertain, Order $order)`. To send the
+confirmation now: `ConfirmationEmails::singleton()->resend($order)`. A task or job sends its emails when the script ends; in a long
+one, call `ConfirmationQueue::singleton()->run()`.
+
+### How to pay, per payment method
+
+Bank transfer and pay at pick-up are often one method, "Manual". With omnipay 6.1 they can be two, each with its own name and text:
+
+```yaml
+SilverStripe\Omnipay\Model\Payment:
+  allowed_gateways: ['BankTransfer', 'PayInStore']
+SilverStripe\Omnipay\GatewayInfo:
+  BankTransfer:
+    gateway_class: 'Manual'
+    is_manual: true
+  PayInStore:
+    gateway_class: 'Manual'
+    is_manual: true
+SilverShop\OrderConfirmation\Email\PaymentText:
+  texts:
+    BankTransfer: 'Transfer {amount} to NL00 BANK 0123 4567 89 within 14 days, with order number {number}.'
+```
+
+The names that customers see, and the text in other languages, go in your own lang files:
+
+```yaml
+nl:
+  Gateway:
+    BankTransfer: 'Overboeking'
+    PayInStore: 'Betalen in de winkel'
+  SilverShop\OrderConfirmation\Email\PaymentText:
+    BankTransfer: 'Maak {amount} binnen 14 dagen over naar NL00 BANK 0123 4567 89, met bestelnummer {number}.'
+```
+
+The text is on the thank-you page while something is still to pay, and in the email of `silvershop-suite/storefront-components`. Core's
+own email has no place for it: add `$PaymentText` inside `<% with $Order %>` in your copy of `Order_ConfirmationEmail.ss`.
+
 ## Templates & theming
 
 The module ships **functional, unstyled** default templates so it renders correctly headless:
@@ -76,9 +163,13 @@ The module ships **functional, unstyled** default templates so it renders correc
 - `templates/SilverShop/OrderConfirmation/Includes/DeliveryWindow.ss`
 - `templates/SilverShop/OrderConfirmation/Includes/GiftOptions.ss`
 - `templates/SilverShop/OrderConfirmation/Includes/PersonalisedLines.ss`
+- `templates/SilverShop/OrderConfirmation/Email/PaymentReceivedEmail.ss` and `PaymentReceivedEmailPlain.ss`
 
 A theme overrides any of these by shipping the same path. The `silvershop-suite/storefront` theme supplies the
 designed, branded versions (status hero, progress stepper, `badge--status-pending`, the account-creation offer).
+
+The page only mentions an email when there is one. Your own template can do the same with `$Order.ConfirmationEmailState`: `sent`,
+`sending` (right now, by another process), `later` (when the payment is confirmed) or `none`. It also works with the emails left to core.
 
 ### What the customer chose in the checkout
 
@@ -113,6 +204,7 @@ including a missing template throws and would break the page.
 | `complete` / `failed` / `status` actions | `ConfirmationControllerExtension` on `CheckoutPageController` |
 | Immediate-error routing to the failed page | `CheckoutPageController::processPaymentResponse()` (the documented `PaymentForm` hook) |
 | Pending re-check | `status` JSON endpoint + a capped JS poller (and a no-JS `<meta refresh>` fallback) |
+| Moment of the confirmation email | `Order::onPlaceOrder()`, `onStatusChange()` and `onPaid()`, the status of a `Payment`, and a middleware that sends at the end of the request |
 | Pending status badge | `Order::getDisplayStatus()` (display-only: `Unpaid` + pending payment → `pending`) |
 
 ## Licence

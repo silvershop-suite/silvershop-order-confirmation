@@ -4,10 +4,11 @@
 <div class="order-confirmation order-confirmation--{$ConfirmationState}">
     <% if $IsSuccess %>
         <h1><%t SilverShop\OrderConfirmation.ThankYouHeading 'Thank you for your order' %></h1>
-        <p class="order-confirmation__lede"><%t SilverShop\OrderConfirmation.ThankYouLede 'Your order is confirmed. A confirmation has been e-mailed to {email}.' email=$Order.LatestEmail %></p>
+        <%-- Only what is true: see OrderEmailExtension::ConfirmationEmailState(). --%>
+        <p class="order-confirmation__lede"><% if $Order.ConfirmationEmailState == 'sent' %><%t SilverShop\OrderConfirmation.ThankYouLede 'Your order is confirmed. A confirmation has been e-mailed to {email}.' email=$Order.LatestEmail %><% else_if $Order.ConfirmationEmailState == 'sending' %><%t SilverShop\OrderConfirmation.ThankYouSending 'Your order is confirmed. We are e-mailing the confirmation to {email}.' email=$Order.LatestEmail %><% else %><%t SilverShop\OrderConfirmation.ThankYouNoEmail 'Your order is confirmed. Keep the order reference in case you have a question.' %><% end_if %></p>
     <% else_if $IsPending %>
         <h1><%t SilverShop\OrderConfirmation.PendingHeading "We're confirming your payment" %></h1>
-        <p class="order-confirmation__lede"><%t SilverShop\OrderConfirmation.PendingLede "Your order is placed and we're waiting for your bank to confirm the payment. There is nothing you need to do — it is safe to close this page. We will e-mail {email} the moment it is confirmed." email=$Order.LatestEmail %></p>
+        <p class="order-confirmation__lede"><% if $Order.ConfirmationEmailState == 'later' %><%t SilverShop\OrderConfirmation.PendingLede "Your order is placed and we're waiting for your bank to confirm the payment. There is nothing you need to do — it is safe to close this page. We will e-mail {email} the moment it is confirmed." email=$Order.LatestEmail %><% else %><%t SilverShop\OrderConfirmation.PendingNoEmail "Your order is placed and we're waiting for your bank to confirm the payment. There is nothing you need to do — it is safe to close this page." %><% end_if %></p>
     <% else_if $IsCancelled %>
         <h1><%t SilverShop\OrderConfirmation.CancelledHeading 'You cancelled the payment' %></h1>
         <p class="order-confirmation__lede"><%t SilverShop\OrderConfirmation.CancelledLede 'Nothing has been charged and your order is saved.' %></p>
@@ -29,7 +30,7 @@
              data-oc-poll="$Order.StatusLink"
              data-oc-success="$Order.ConfirmationLink"
              data-oc-failed="$Order.FailedLink"
-             data-oc-timeout-text="<%t SilverShop\OrderConfirmation.PendingTimeout 'This is taking longer than expected. You can safely close this page — we will e-mail you as soon as your payment is confirmed.' %>">
+             data-oc-timeout-text="<% if $Order.ConfirmationEmailState == 'later' %><%t SilverShop\OrderConfirmation.PendingTimeout 'This is taking longer than expected. You can safely close this page — we will e-mail you as soon as your payment is confirmed.' %><% else %><%t SilverShop\OrderConfirmation.PendingTimeoutNoEmail 'This is taking longer than expected. You can safely close this page.' %><% end_if %>">
             <p data-oc-status-text><%t SilverShop\OrderConfirmation.PendingStatus 'Waiting for confirmation. This page re-checks automatically.' %></p>
         </div>
         <%-- No-JS fallback: refresh the page periodically. JS clients use the capped poller below instead. --%>
@@ -92,6 +93,7 @@
     <section class="order-confirmation__payment">
         <h2><%t SilverShop\OrderConfirmation.Payment 'Payment' %></h2>
         <% with $Order %><% include SilverShop\Model\Order_Payments %><% end_with %>
+        <% if $IsSuccess && $Order.PaymentText %><p class="order-confirmation__payment-text">$Order.PaymentText</p><% end_if %>
     </section>
 
     <% if $IsSuccess %>
